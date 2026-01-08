@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #1a1a1a;
+            overflow: hidden;
+        }
+        .glass {
+            background: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .message-user {
+            background: rgba(37, 99, 235, 0.8);
+            border-radius: 1rem;
+            border-bottom-right-radius: 0.25rem;
+        }
+        .message-ai {
+            background: rgba(31, 41, 55, 0.6);
+            border-radius: 1rem;
+            border-bottom-left-radius: 0.25rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .gradient-bg {
+            position: fixed;
+            width: 40%;
+            height: 40%;
+            filter: blur(100px);
+            opacity: 0.1;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .gradient-1 {
+            top: -10%;
+            left: -10%;
+            background: #2563eb;
+        }
+        .gradient-2 {
+            bottom: -10%;
+            right: -10%;
+            background: #9333ea;
+        }
+        #messages {
+            scrollbar-width: thin;
+            scrollbar-color: #4b5563 transparent;
+        }
+        #messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        #messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #messages::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 3px;
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- Background gradients -->
+    <div class="gradient-bg gradient-1"></div>
+    <div class="gradient-bg gradient-2"></div>
+
+    <div class="flex h-screen relative z-10">
+        <!-- Sidebar -->
+        <div class="w-20 lg:w-64 glass flex flex-col p-4">
+            <div class="flex items-center gap-3 mb-8 px-2">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold hidden lg:block">RobloxAI</h1>
+            </div>
+
+            <nav class="flex-1 space-y-2">
+                <button onclick="showTab('chat')" id="tab-chat" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl bg-blue-600/20 text-blue-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                    </svg>
+                    <span class="hidden lg:block font-medium">Chat</span>
+                </button>
+                
+                <button onclick="showTab('about')" id="tab-about" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-gray-400 hover:bg-white/5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="hidden lg:block font-medium">About</span>
+                </button>
+            </nav>
+
+            <button onclick="openSettings()" class="mt-auto w-full flex items-center gap-3 px-3 py-3 rounded-xl text-gray-400 hover:bg-white/5">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="hidden lg:block font-medium">Settings</span>
+            </button>
+        </div>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col">
+            <!-- Chat Tab -->
+            <div id="content-chat" class="flex-1 flex flex-col">
+                <div id="messages" class="flex-1 overflow-y-auto p-4 lg:p-8 space-y-4">
+                    <div class="flex justify-start">
+                        <div class="message-ai max-w-[80%] px-5 py-3 text-sm shadow-md">
+                            Hello! I'm your Roblox item assistant. Ask me anything about Roblox hats, gears, or accessories!
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 lg:p-6 glass">
+                    <div class="flex gap-2 max-w-4xl mx-auto">
+                        <input 
+                            type="text" 
+                            id="userInput" 
+                            placeholder="Ask about a Roblox item..."
+                            class="flex-1 bg-gray-800/50 border border-white/10 rounded-xl px-5 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                            onkeypress="if(event.key==='Enter') sendMessage()"
+                        />
+                        <button onclick="sendMessage()" class="bg-blue-600 hover:bg-blue-500 text-white rounded-xl px-5 py-3 flex items-center gap-2 shadow-lg active:scale-95 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- About Tab -->
+            <div id="content-about" class="hidden flex-1 flex items-center justify-center p-8">
+                <div class="max-w-2xl glass rounded-3xl p-10 shadow-2xl text-center">
+                    <h1 class="text-4xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent mb-4">
+                        Roblox AI Assistant
+                    </h1>
+                    <div class="w-20 h-1 bg-blue-500 rounded-full mx-auto mb-8"></div>
+                    
+                    <p class="text-gray-300 text-lg leading-relaxed mb-6">
+                        This application was developed as a Final Academic Project for the 
+                        <span class="text-blue-400 font-semibold">Information Technology System</span> program.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left bg-black/20 rounded-xl p-6 mb-8">
+                        <div>
+                            <h3 class="text-sm uppercase tracking-wider text-gray-500 font-bold mb-1">Purpose</h3>
+                            <p class="text-gray-200">Assist users with Roblox item knowledge using generative AI.</p>
+                        </div>
+                        <div>
+                            <h3 class="text-sm uppercase tracking-wider text-gray-500 font-bold mb-1">Tech Stack</h3>
+                            <p class="text-gray-200">HTML, TailwindCSS, JavaScript, OpenAI API</p>
+                        </div>
+                    </div>
+
+                    <p class="text-sm text-gray-500">© 2025 Erwin. All rights reserved.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="w-full max-w-md glass rounded-2xl shadow-2xl p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                    </svg>
+                    API Configuration
+                </h2>
+                <button onclick="closeSettings()" class="text-gray-400 hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">OpenRouter API Key</label>
+                    <input 
+                        type="password"
+                        id="apiKeyInput"
+                        placeholder="sk-or-..."
+                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500"
+                    />
+                    <p class="text-xs text-gray-500 mt-2">Your key is stored locally in your browser.</p>
+                </div>
+
+                <button onclick="saveApiKey()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2 rounded-xl transition-all shadow-lg">
+                    Save & Connect
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SYSTEM_PROMPT = `You are a knowledgeable Roblox Item Assistant. Your goal is to help users identify, understand, and find details about Roblox items (hats, gears, faces, accessories). Provide accurate information about item names, estimated prices (in Robux), rarity, and history if known. Be helpful, concise, and friendly.`;
+        
+        let apiKey = localStorage.getItem('roblox_ai_api_key') || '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';
+        let conversationHistory = [];
+
+        // Initialize
+        if (!localStorage.getItem('roblox_ai_api_key')) {
+            localStorage.setItem('roblox_ai_api_key', apiKey);
+        }
+
+        function showTab(tab) {
+            document.getElementById('content-chat').classList.add('hidden');
+            document.getElementById('content-about').classList.add('hidden');
+            document.getElementById('tab-chat').classList.remove('bg-blue-600/20', 'text-blue-400');
+            document.getElementById('tab-about').classList.remove('bg-blue-600/20', 'text-blue-400');
+            document.getElementById('tab-chat').classList.add('text-gray-400');
+            document.getElementById('tab-about').classList.add('text-gray-400');
+
+            document.getElementById('content-' + tab).classList.remove('hidden');
+            document.getElementById('tab-' + tab).classList.add('bg-blue-600/20', 'text-blue-400');
+            document.getElementById('tab-' + tab).classList.remove('text-gray-400');
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').classList.remove('hidden');
+            document.getElementById('apiKeyInput').value = apiKey;
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const newKey = document.getElementById('apiKeyInput').value.trim();
+            if (newKey) {
+                apiKey = newKey;
+                localStorage.setItem('roblox_ai_api_key', apiKey);
+                closeSettings();
+            }
+        }
+
+        function addMessage(role, content) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+            
+            const bubble = document.createElement('div');
+            bubble.className = role === 'user' ? 'message-user max-w-[80%] px-5 py-3 text-sm shadow-md text-white' : 'message-ai max-w-[80%] px-5 py-3 text-sm shadow-md text-gray-100';
+            bubble.textContent = content;
+            
+            messageDiv.appendChild(bubble);
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function showLoading() {
+            const messagesDiv = document.getElementById('messages');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading';
+            loadingDiv.className = 'flex justify-start';
+            loadingDiv.innerHTML = `
+                <div class="message-ai px-5 py-3 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-blue-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span class="text-sm text-gray-400">Thinking...</span>
+                </div>
+            `;
+            messagesDiv.appendChild(loadingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function removeLoading() {
+            const loading = document.getElementById('loading');
+            if (loading) loading.remove();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            addMessage('user', message);
+            input.value = '';
+            
+            conversationHistory.push({ role: 'user', content: message });
+            
+            showLoading();
+
+            try {
+                const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'google/gemini-2.0-flash-exp:free',
+                        messages: [
+                            { role: 'system', content: SYSTEM_PROMPT },
+                            ...conversationHistory
+                        ]
+                    })
+                });
+
+                removeLoading();
+
+                if (!response.ok) {
+                    throw new Error('API request failed. Please check your API key in Settings.');
+                }
+
+                const data = await response.json();
+                const aiResponse = data.choices[0].message.content;
+                
+                conversationHistory.push({ role: 'assistant', content: aiResponse });
+                addMessage('assistant', aiResponse);
+
+            } catch (error) {
+                removeLoading();
+                addMessage('assistant', 'Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
